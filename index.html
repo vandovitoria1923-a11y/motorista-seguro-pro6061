@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Motorista Seguro Pro • Mapa Avançado</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+
+  <style>
+    :root{
+      --bg:#07111f;
+      --bg2:#020814;
+      --card:rgba(10,18,32,.92);
+      --line:rgba(255,255,255,.08);
+      --primary:#2aa7ff;
+      --primary2:#00d2ff;
+      --success:#18d27f;
+      --warn:#ffd166;
+      --danger:#ff4d6d;
+      --text:#ffffff;
+      --muted:#99acc6;
+      --shadow:0 18px 40px rgba(0,0,0,.35);
+      --radius:24px;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif}
+    html,body{
+      min-height:100vh;
+      background:
+        radial-gradient(circle at top right, rgba(0,210,255,.12), transparent 24%),
+        linear-gradient(180deg,#07111f 0%, #081423 45%, #0b1a2d 100%);
+      color:var(--text);
+    }
+    body{padding:16px}
+
+    img{
+      image-rendering:-webkit-optimize-contrast;
+      image-rendering:crisp-edges;
+    }
+
+    .app{
+      width:min(100%, 1180px);
+      margin:0 auto;
+      display:grid;
+      grid-template-columns: 400px 1fr;
+      gap:16px;
+      min-height:calc(100vh - 32px);
+    }
+
+    .panel{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(10px);
+    }
+
+    .left{
+      padding:18px;
+      display:grid;
+      gap:14px;
+      align-content:start;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    .shield{
+      width:58px;
+      height:58px;
+      border-radius:18px;
+      background:linear-gradient(135deg,var(--primary),#0066ff);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 0 24px rgba(42,167,255,.35);
+      flex-shrink:0;
+    }
+
+    .brand h1{
+      font-size:24px;
+      line-height:1.05;
+      font-weight:900;
+      letter-spacing:-.4px;
+    }
+
+    .brand p{
+      margin-top:4px;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .card{
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:20px;
+      padding:14px;
+    }
+
+    .card h2{
+      font-size:16px;
+      margin-bottom:10px;
+      font-weight:900;
+    }
+
+    .mini{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.45;
+    }
+
+    .grid-2{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+    }
+
+    .stat{
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:16px;
+      padding:12px;
+    }
+
+    .stat span{
+      display:block;
+      color:var(--muted);
+      font-size:11px;
+      margin-bottom:6px;
+    }
+
+    .stat strong{
+      font-size:18px;
+      font-weight:900;
+    }
+
+    .field{
+      display:grid;
+      gap:7px;
+      margin-bottom:10px;
+    }
+
+    .field label{
+      font-size:12px;
+      color:#dce8f8;
+      font-weight:700;
+    }
+
+    .field input,
+    .field select{
+      width:100%;
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.09);
+      color:#fff;
+      border-radius:14px;
+      padding:13px 14px;
+      outline:none;
+      font-size:14px;
+    }
+
+    .field input::placeholder{color:#8aa0bb}
+
+    .btn-row{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+      margin-top:8px;
+    }
+
+    .btn-row-3{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:10px;
+      margin-top:10px;
+    }
+
+    button{
+      border:none;
+      cursor:pointer;
+      border-radius:16px;
+      padding:13px 14px;
+      font-weight:900;
+      font-size:13px;
+      color:#fff;
+      transition:.2s transform ease, .2s opacity ease;
+    }
+
+    button:active{transform:scale(.98)}
+    button:disabled{opacity:.55;cursor:not-allowed}
+
+    .btn-primary{
+      background:linear-gradient(135deg,var(--primary),var(--primary2));
+    }
+
+    .btn-secondary{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+    }
+
+    .btn-danger{
+      background:linear-gradient(135deg,#ff4d6d,#ff214c);
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      padding:8px 12px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:800;
+    }
+
+    .status-good{color:#d8fff1;border-color:rgba(24,210,127,.35);background:rgba(24,210,127,.12)}
+    .status-warn{color:#ffeec2;border-color:rgba(255,209,102,.35);background:rgba(255,209,102,.12)}
+    .status-bad{color:#ffd5de;border-color:rgba(255,77,109,.35);background:rgba(255,77,109,.12)}
+
+    .right{
+      position:relative;
+      overflow:hidden;
+      min-height:720px;
+    }
+
+    #map{
+      width:100%;
+      height:100%;
+      min-height:720px;
+      border-radius:var(--radius);
+    }
+
+    .map-top{
+      position:absolute;
+      top:14px;
+      left:14px;
+      right:14px;
+      z-index:700;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      pointer-events:none;
+    }
+
+    .map-top .group{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .glass{
+      pointer-events:auto;
+      background:rgba(7,14,25,.78);
+      border:1px solid rgba(255,255,255,.08);
+      backdrop-filter:blur(12px);
+      color:#fff;
+      border-radius:18px;
+      padding:10px 12px;
+      font-size:12px;
+      font-weight:800;
+      box-shadow:var(--shadow);
+    }
+
+    .ride-card{
+      position:absolute;
+      left:14px;
+      right:14px;
+      bottom:14px;
+      z-index:700;
+      background:rgba(255,255,255,.96);
+      color:#111827;
+      border-radius:24px;
+      border:4px solid #18d27f;
+      box-shadow:0 18px 40px rgba(0,0,0,.35);
+      overflow:hidden;
+      max-width:430px;
+    }
+
+    .ride-card.warn{border-color:var(--warn)}
+    .ride-card.bad{border-color:var(--danger)}
+
+    .ride-head{
+      padding:14px;
+      background:#f3f6fb;
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:start;
+    }
+
+    .ride-price{
+      font-size:30px;
+      font-weight:900;
+      line-height:1;
+      margin-bottom:6px;
+    }
+
+    .ride-sub{
+      color:#667085;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .ride-body{
+      padding:14px;
+      display:grid;
+      gap:12px;
+    }
+
+    .ride-grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+    }
+
+    .ride-box{
+      background:#f4f7fb;
+      border-radius:16px;
+      padding:10px;
+      text-align:center;
+    }
+
+    .ride-box span{
+      display:block;
+      font-size:11px;
+      color:#6b7280;
+      margin-bottom:4px;
+    }
+
+    .ride-box strong{
+      font-size:14px;
+      font-weight:900;
+    }
+
+    .route-line{
+      display:grid;
+      gap:8px;
+      font-size:13px;
+      color:#1f2937;
+      font-weight:700;
+    }
+
+    .ride-msg{
+      padding:11px 12px;
+      border-radius:14px;
+      text-align:center;
+      font-size:13px;
+      font-weight:900;
+      background:#e7fff3;
+      color:#0d7a49;
+    }
+    .ride-msg.warn{
+      background:#fff7df;
+      color:#9a6a00;
+    }
+    .ride-msg.bad{
+      background:#ffe7ed;
+      color:#b42318;
+    }
+
+    .leaflet-routing-container{
+      display:none !important;
+    }
+
+    .leaflet-control-zoom{
+      border:none !important;
+      box-shadow:0 10px 20px rgba(0,0,0,.18) !important;
+    }
+    .leaflet-control-zoom a{
+      border:none !important;
+      background:#111827 !important;
+      color:#fff !important;
+    }
+
+    .car-marker{
+      width:22px;
+      height:22px;
+      border-radius:50%;
+      background:linear-gradient(135deg,#2aa7ff,#00d2ff);
+      border:3px solid #fff;
+      box-shadow:0 0 0 8px rgba(42,167,255,.18);
+    }
+
+    .user-marker{
+      width:18px;
+      height:18px;
+      border-radius:50%;
+      background:#18d27f;
+      border:3px solid #fff;
+      box-shadow:0 0 0 8px rgba(24,210,127,.16);
+    }
+
+    .zone-badge{
+      background:rgba(7,14,25,.84);
+      color:#fff;
+      padding:7px 10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.08);
+      font-size:11px;
+      font-weight:900;
+      box-shadow:var(--shadow);
+    }
+
+    .login-screen{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      background:
+        radial-gradient(circle at top right, rgba(0,210,255,.14), transparent 25%),
+        linear-gradient(180deg,#07111f 0%, #081423 45%, #0b1a2d 100%);
+    }
+
+    .login-card{
+      width:min(100%, 460px);
+      background:rgba(10,18,32,.94);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:28px;
+      box-shadow:0 20px 50px rgba(0,0,0,.38);
+      backdrop-filter:blur(12px);
+      padding:22px;
+    }
+
+    .login-brand{
+      display:flex;
+      align-items:center;
+      gap:14px;
+      margin-bottom:22px;
+    }
+
+    .login-brand h1{
+      font-size:26px;
+      line-height:1.05;
+      font-weight:900;
+      letter-spacing:-.4px;
+    }
+
+    .login-brand p{
+      margin-top:4px;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .login-box{
+      background:rgba(255,255,255,.035);
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:22px;
+      padding:18px;
+    }
+
+    .login-box h2{
+      font-size:18px;
+      font-weight:900;
+      margin-bottom:14px;
+    }
+
+    .login-btn{
+      width:100%;
+      margin-top:8px;
+    }
+
+    .login-hint{
+      margin-top:12px;
+      font-size:12px;
+      color:var(--muted);
+      text-align:center;
+      line-height:1.5;
+    }
+
+    .login-error{
+      min-height:18px;
+      margin-top:10px;
+      text-align:center;
+      font-size:13px;
+      font-weight:800;
+      color:#ff9aae;
+    }
+
+    @media (max-width:980px){
+      .app{
+        grid-template-columns:1fr;
+      }
+      .right{
+        min-height:620px;
+      }
+      #map{
+        min-height:620px;
+      }
+      .ride-card{
+        max-width:none;
+      }
+    }
+
+    @media (max-width:560px){
+      body{padding:10px}
+      .app{min-height:calc(100vh - 20px)}
+      .left{padding:14px}
+      .ride-grid{
+        grid-template-columns:repeat(2,1fr);
+      }
+      .btn-row,
+      .btn-row-3{
+        grid-template-columns:1fr;
+      }
+      .map-top{
+        left:10px;
+        right:10px;
+        top:10px;
+      }
+      .ride-card{
+        left:10px;
+        right:10px;
+        bottom:10px;
+      }
+      #map,
+      .right{
+        min-height:560px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="shield">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Motorista Seguro Pro</h1>
+          <p>Acesso protegido ao painel avançado</p>
+        </div>
+      </div>
+
+      <div class="login-box">
+        <h2>Entrar</h2>
+
+        <div class="field">
+          <label>Usuário</label>
+          <input type="text" id="loginUser" placeholder="Digite seu usuário" value="admin">
+        </div>
+
+        <div class="field">
+          <label>Senha</label>
+          <input type="password" id="loginPass" placeholder="Digite sua senha" value="123456">
+        </div>
+
+        <button class="btn-primary login-btn" id="btnLogin">Entrar no sistema</button>
+
+        <p class="login-hint">Teste: usuário <b>admin</b> • senha <b>123456</b></p>
+        <p class="login-error" id="loginError"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="app" id="appMain" style="display:none;">
+    <aside class="left panel">
+      <div class="brand">
+        <div class="shield">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Motorista<br>Seguro Pro</h1>
+          <p>Mapa avançado com rota, lucro e simulação</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Resumo da corrida</h2>
+        <div class="grid-2">
+          <div class="stat">
+            <span>Passageiro paga</span>
+            <strong id="statValor">R$ 26,00</strong>
+          </div>
+          <div class="stat">
+            <span>Lucro estimado</span>
+            <strong id="statLucro">R$ 0,00</strong>
+          </div>
+          <div class="stat">
+            <span>Tempo total</span>
+            <strong id="statTempo">--</strong>
+          </div>
+          <div class="stat">
+            <span>Distância total</span>
+            <strong id="statDistancia">--</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Configuração da simulação</h2>
+
+        <div class="field">
+          <label>Latitude de destino</label>
+          <input type="number" id="destLat" step="0.000001" value="-1.462000">
+        </div>
+
+        <div class="field">
+          <label>Longitude de destino</label>
+          <input type="number" id="destLng" step="0.000001" value="-48.487200">
+        </div>
+
+        <div class="field">
+          <label>Valor da corrida (R$)</label>
+          <input type="number" id="rideValue" step="0.01" value="26.00">
+        </div>
+
+        <div class="field">
+          <label>Custo por km (R$)</label>
+          <input type="number" id="costPerKm" step="0.01" value="1.15">
+        </div>
+
+        <div class="field">
+          <label>Velocidade média do trajeto</label>
+          <select id="avgSpeed">
+            <option value="25">25 km/h • trânsito pesado</option>
+            <option value="35" selected>35 km/h • trânsito urbano</option>
+            <option value="45">45 km/h • fluxo bom</option>
+            <option value="60">60 km/h • via rápida</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="btnCriarRota">Criar rota</button>
+          <button class="btn-secondary" id="btnMinhaPosicao">Minha posição</button>
+        </div>
+
+        <div class="btn-row-3">
+          <button class="btn-primary" id="btnAnimar">Animar carro</button>
+          <button class="btn-secondary" id="btnParar">Parar</button>
+          <button class="btn-danger" id="btnLimpar">Limpar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Análise do Jarvis</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div class="pill" id="pillQualidade">🟢 Boa corrida</div>
+          <div class="pill" id="pillTempo">⏱️ Sem rota</div>
+        </div>
+        <p class="mini" id="jarvisText">
+          Defina um destino e gere a rota para calcular distância, tempo real e lucro líquido estimado.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Sessão</h2>
+        <div class="btn-row">
+          <button class="btn-danger" id="btnLogout">Sair</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="right panel">
+      <div id="map"></div>
+
+      <div class="map-top">
+        <div class="group">
+          <div class="glass" id="topStatus">Mapa estilo Uber • pronto</div>
+          <div class="glass" id="topRealtime">Tempo real: --</div>
+        </div>
+        <div class="group">
+          <div class="glass" id="topProfit">Lucro: --</div>
+        </div>
+      </div>
+
+      <div class="ride-card" id="rideCard">
+        <div class="ride-head">
+          <div>
+            <div class="ride-price" id="rideCardPrice">R$ 26,00</div>
+            <div class="ride-sub" id="rideCardSub">Corrida simulada • análise ativa</div>
+          </div>
+          <div class="pill status-good" id="rideBadge">🟢 BOA</div>
+        </div>
+
+        <div class="ride-body">
+          <div class="ride-grid">
+            <div class="ride-box">
+              <span>Tempo</span>
+              <strong id="rideTimeBox">--</strong>
+            </div>
+            <div class="ride-box">
+              <span>Distância</span>
+              <strong id="rideDistanceBox">--</strong>
+            </div>
+            <div class="ride-box">
+              <span>Custo</span>
+              <strong id="rideCostBox">--</strong>
+            </div>
+            <div class="ride-box">
+              <span>Lucro</span>
+              <strong id="rideProfitBox">--</strong>
+            </div>
+          </div>
+
+          <div class="route-line">
+            <div id="originText">📍 Origem: aguardando GPS</div>
+            <div id="destText">📍 Destino: -1.462000, -48.487200</div>
+          </div>
+
+          <div class="ride-msg" id="rideMessage">
+            Gere a rota para iniciar a análise.
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+  <script>
+    const state = {
+      mapInitialized: false,
+      map: null,
+      userMarker: null,
+      carMarker: null,
+      routeControl: null,
+      currentPosition: { lat: -1.4558, lng: -48.4902 },
+      routeCoords: [],
+      routeDistanceKm: 0,
+      routeTimeSec: 0,
+      tripValue: 26,
+      costPerKm: 1.15,
+      avgSpeed: 35,
+      animationIndex: 0,
+      animationTimer: null,
+      remainingTimer: null,
+      remainingSeconds: 0,
+      isAnimating: false
+    };
+
+    function money(v){
+      return `R$ ${Number(v).toFixed(2).replace('.', ',')}`;
+    }
+
+    function formatKm(v){
+      return `${Number(v).toFixed(1).replace('.', ',')} km`;
+    }
+
+    function formatTime(sec){
+      if (!isFinite(sec) || sec < 0) return '--';
+      const total = Math.round(sec);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      if (h > 0) return `${h}h ${String(m).padStart(2,'0')}m`;
+      if (m > 0) return `${m}m ${String(s).padStart(2,'0')}s`;
+      return `${s}s`;
+    }
+
+    function createDivIcon(className){
+      return L.divIcon({
+        className: '',
+        html: `<div class="${className}"></div>`,
+        iconSize: [22,22],
+        iconAnchor: [11,11]
+      });
+    }
+
+    function initMap(){
+      if (state.mapInitialized) {
+        return;
+      }
+
+      state.map = L.map('map', {
+        zoomControl: true,
+        preferCanvas: true
+      }).setView([state.currentPosition.lat, state.currentPosition.lng], 14);
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', {
+        maxZoom: 20,
+        attribution: '&copy; OpenStreetMap & Carto'
+      }).addTo(state.map);
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', {
+        maxZoom: 20,
+        pane: 'overlayPane',
+        attribution: ''
+      }).addTo(state.map);
+
+      state.userMarker = L.marker(
+        [state.currentPosition.lat, state.currentPosition.lng],
+        { icon: createDivIcon('user-marker') }
+      ).addTo(state.map);
+
+      state.carMarker = L.marker(
+        [state.currentPosition.lat, state.currentPosition.lng],
+        { icon: createDivIcon('car-marker') }
+      ).addTo(state.map);
+
+      addHotspots();
+      updateOriginText();
+      state.mapInitialized = true;
+    }
+
+    function refreshMapView(zoom = 15){
+      if (!state.mapInitialized || !state.map) {
+        return;
+      }
+
+      setTimeout(() => {
+        state.map.invalidateSize();
+        state.map.setView([state.currentPosition.lat, state.currentPosition.lng], zoom);
+      }, 250);
+    }
+
+    function addHotspots(){
+
+      const zones = [
+        { name:'Centro', lat:-1.4550, lng:-48.5030, color:'#18d27f', text:'Alta demanda' },
+        { name:'Batista Campos', lat:-1.4605, lng:-48.4840, color:'#ffd166', text:'Fluxo moderado' },
+        { name:'Marco', lat:-1.4385, lng:-48.4700, color:'#ff4d6d', text:'Muitos carros' }
+      ];
+
+      zones.forEach(z => {
+        L.circle([z.lat, z.lng], {
+          color: z.color,
+          fillColor: z.color,
+          fillOpacity: 0.18,
+          radius: 650,
+          weight: 2
+        }).addTo(state.map).bindPopup(`<b>${z.name}</b><br>${z.text}`);
+
+        L.marker([z.lat, z.lng], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="zone-badge">${z.name}</div>`,
+            iconSize: [90, 26],
+            iconAnchor: [45, 13]
+          })
+        }).addTo(state.map);
+      });
+    }
+
+    function updateOriginText(){
+      const { lat, lng } = state.currentPosition;
+      document.getElementById('originText').textContent = `📍 Origem: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    }
+
+    function readInputs(){
+      state.tripValue = parseFloat(document.getElementById('rideValue').value || '0');
+      state.costPerKm = parseFloat(document.getElementById('costPerKm').value || '0');
+      state.avgSpeed = parseFloat(document.getElementById('avgSpeed').value || '35');
+    }
+
+    function clearRouteControl(){
+      if(state.routeControl && state.map){
+        state.map.removeControl(state.routeControl);
+        state.routeControl = null;
+      }
+    }
+
+    function clearAnimation(){
+      clearInterval(state.animationTimer);
+      clearInterval(state.remainingTimer);
+      state.animationTimer = null;
+      state.remainingTimer = null;
+      state.isAnimating = false;
+      state.animationIndex = 0;
+    }
+
+    function calculateProfit(distanceKm){
+      const cost = distanceKm * state.costPerKm;
+      const profit = state.tripValue - cost;
+      return { cost, profit };
+    }
+
+    function updateRideAnalysis(distanceKm, timeSec){
+      const { cost, profit } = calculateProfit(distanceKm);
+
+      document.getElementById('statValor').textContent = money(state.tripValue);
+      document.getElementById('statLucro').textContent = money(profit);
+      document.getElementById('statTempo').textContent = formatTime(timeSec);
+      document.getElementById('statDistancia').textContent = formatKm(distanceKm);
+
+      document.getElementById('rideCardPrice').textContent = money(state.tripValue);
+      document.getElementById('rideTimeBox').textContent = formatTime(timeSec);
+      document.getElementById('rideDistanceBox').textContent = formatKm(distanceKm);
+      document.getElementById('rideCostBox').textContent = money(cost);
+      document.getElementById('rideProfitBox').textContent = money(profit);
+      document.getElementById('topProfit').textContent = `Lucro: ${money(profit)}`;
+      document.getElementById('topRealtime').textContent = `Tempo real: ${formatTime(state.remainingSeconds || timeSec)}`;
+      document.getElementById('pillTempo').textContent = `⏱️ ${formatTime(timeSec)}`;
+
+      const badge = document.getElementById('rideBadge');
+      const msg = document.getElementById('rideMessage');
+      const pill = document.getElementById('pillQualidade');
+      const jarvis = document.getElementById('jarvisText');
+      const rideCard = document.getElementById('rideCard');
+
+      badge.className = 'pill status-good';
+      msg.className = 'ride-msg';
+      rideCard.className = 'ride-card';
+
+      if (profit >= 12) {
+        badge.textContent = '🟢 BOA';
+        pill.textContent = '🟢 Boa corrida';
+        msg.textContent = 'Boa corrida. Lucro forte e distância saudável para o valor pago.';
+        jarvis.textContent = 'Jarvis: corrida bem equilibrada, com retorno positivo. Vale aceitar.';
+      } else if (profit >= 5) {
+        badge.textContent = '🟡 AVALIAR';
+        badge.className = 'pill status-warn';
+        pill.textContent = '🟡 Corrida média';
+        msg.textContent = 'Corrida razoável. O lucro existe, mas já merece avaliação.';
+        msg.className = 'ride-msg warn';
+        rideCard.className = 'ride-card warn';
+        jarvis.textContent = 'Jarvis: retorno mediano. Aceite só se a região de destino compensar.';
+      } else {
+        badge.textContent = '🔴 RUIM';
+        badge.className = 'pill status-bad';
+        pill.textContent = '🔴 Corrida fraca';
+        msg.textContent = 'Corrida fraca. O lucro líquido está baixo para o deslocamento.';
+        msg.className = 'ride-msg bad';
+        rideCard.className = 'ride-card bad';
+        jarvis.textContent = 'Jarvis: retorno baixo. Melhor esperar outra chamada.';
+      }
+    }
+
+    function criarRota(){
+      readInputs();
+      clearAnimation();
+      clearRouteControl();
+
+      const destinoLat = parseFloat(document.getElementById('destLat').value);
+      const destinoLng = parseFloat(document.getElementById('destLng').value);
+
+      if (!isFinite(destinoLat) || !isFinite(destinoLng)) {
+        alert('Preencha latitude e longitude de destino.');
+        return;
+      }
+
+      if (destinoLat < -90 || destinoLat > 90 || destinoLng < -180 || destinoLng > 180) {
+        alert('Informe coordenadas válidas.');
+        return;
+      }
+
+      document.getElementById('destText').textContent = `📍 Destino: ${destinoLat.toFixed(6)}, ${destinoLng.toFixed(6)}`;
+      document.getElementById('topStatus').textContent = 'Calculando rota...';
+      document.getElementById('btnCriarRota').disabled = true;
+      document.getElementById('btnAnimar').disabled = true;
+
+      state.routeControl = L.Routing.control({
+        waypoints: [
+          L.latLng(state.currentPosition.lat, state.currentPosition.lng),
+          L.latLng(destinoLat, destinoLng)
+        ],
+        lineOptions: {
+          styles: [{ color: '#2aa7ff', weight: 6, opacity: .95 }]
+        },
+        addWaypoints: false,
+        draggableWaypoints: false,
+        fitSelectedRoutes: true,
+        routeWhileDragging: false,
+        show: false,
+        createMarker: () => null
+      }).addTo(state.map);
+
+      state.routeControl.on('routesfound', function(e){
+        const route = e.routes[0];
+        state.routeCoords = route.coordinates;
+        state.routeDistanceKm = route.summary.totalDistance / 1000;
+        state.routeTimeSec = route.summary.totalTime;
+        state.remainingSeconds = state.routeTimeSec;
+
+        state.carMarker.setLatLng(state.routeCoords[0]);
+
+        updateRideAnalysis(state.routeDistanceKm, state.routeTimeSec);
+        document.getElementById('topStatus').textContent = 'Rota pronta • estilo Uber';
+        document.getElementById('btnCriarRota').disabled = false;
+        document.getElementById('btnAnimar').disabled = false;
+      });
+
+      state.routeControl.on('routingerror', function(){
+        document.getElementById('topStatus').textContent = 'Erro ao gerar rota';
+        document.getElementById('btnCriarRota').disabled = false;
+        document.getElementById('btnAnimar').disabled = false;
+        alert('Não foi possível gerar a rota agora.');
+      });
+    }
+
+    function animarCarro(){
+      if (!state.routeCoords.length) {
+        alert('Gere a rota primeiro.');
+        return;
+      }
+
+      clearAnimation();
+
+      state.isAnimating = true;
+      state.animationIndex = 0;
+      state.remainingSeconds = state.routeTimeSec;
+
+      const totalPoints = state.routeCoords.length;
+      const simulationDurationMs = 12000;
+      const intervalMs = Math.max(50, simulationDurationMs / totalPoints);
+
+      document.getElementById('topStatus').textContent = 'Carro em movimento';
+      document.getElementById('rideCardSub').textContent = 'Corrida em andamento • rastreamento ativo';
+
+      state.remainingTimer = setInterval(() => {
+        if (state.remainingSeconds > 0) {
+          state.remainingSeconds--;
+          document.getElementById('topRealtime').textContent = `Tempo real: ${formatTime(state.remainingSeconds)}`;
+        }
+      }, 1000);
+
+      state.animationTimer = setInterval(() => {
+        if (state.animationIndex >= totalPoints) {
+          clearAnimation();
+          document.getElementById('topStatus').textContent = 'Corrida finalizada';
+          document.getElementById('topRealtime').textContent = 'Tempo real: 0s';
+          document.getElementById('rideCardSub').textContent = 'Destino alcançado';
+          return;
+        }
+
+        const point = state.routeCoords[state.animationIndex];
+        state.carMarker.setLatLng(point);
+        state.animationIndex++;
+
+        if (state.animationIndex === totalPoints) {
+          clearAnimation();
+          document.getElementById('topStatus').textContent = 'Corrida finalizada';
+          document.getElementById('topRealtime').textContent = 'Tempo real: 0s';
+          document.getElementById('rideCardSub').textContent = 'Destino alcançado';
+        }
+      }, intervalMs);
+    }
+
+    function pararAnimacao(){
+      clearAnimation();
+      document.getElementById('topStatus').textContent = 'Simulação pausada';
+      document.getElementById('rideCardSub').textContent = 'Corrida pausada';
+      document.getElementById('topRealtime').textContent = `Tempo real: ${formatTime(state.remainingSeconds || state.routeTimeSec)}`;
+    }
+
+    function limparTudo(){
+      clearAnimation();
+      clearRouteControl();
+      state.routeCoords = [];
+      state.routeDistanceKm = 0;
+      state.routeTimeSec = 0;
+      state.remainingSeconds = 0;
+
+      if (state.carMarker) {
+        state.carMarker.setLatLng([state.currentPosition.lat, state.currentPosition.lng]);
+      }
+
+      refreshMapView(14);
+
+      document.getElementById('statTempo').textContent = '--';
+      document.getElementById('statDistancia').textContent = '--';
+      document.getElementById('statLucro').textContent = 'R$ 0,00';
+      document.getElementById('rideTimeBox').textContent = '--';
+      document.getElementById('rideDistanceBox').textContent = '--';
+      document.getElementById('rideCostBox').textContent = '--';
+      document.getElementById('rideProfitBox').textContent = '--';
+      document.getElementById('topRealtime').textContent = 'Tempo real: --';
+      document.getElementById('topProfit').textContent = 'Lucro: --';
+      document.getElementById('topStatus').textContent = 'Mapa estilo Uber • pronto';
+      document.getElementById('rideCardSub').textContent = 'Corrida simulada • análise ativa';
+      document.getElementById('rideMessage').textContent = 'Gere a rota para iniciar a análise.';
+      document.getElementById('rideMessage').className = 'ride-msg';
+      document.getElementById('rideBadge').textContent = '🟢 BOA';
+      document.getElementById('rideBadge').className = 'pill status-good';
+      document.getElementById('pillQualidade').textContent = '🟢 Boa corrida';
+      document.getElementById('pillTempo').textContent = '⏱️ Sem rota';
+      document.getElementById('jarvisText').textContent = 'Defina um destino e gere a rota para calcular distância, tempo real e lucro líquido estimado.';
+      document.getElementById('rideCard').className = 'ride-card';
+      document.getElementById('btnCriarRota').disabled = false;
+      document.getElementById('btnAnimar').disabled = false;
+    }
+
+    function usarMinhaPosicao(){
+      if (!navigator.geolocation) {
+        alert('GPS não suportado neste aparelho.');
+        return;
+      }
+
+      document.getElementById('topStatus').textContent = 'Atualizando GPS...';
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.currentPosition = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude
+          };
+
+          if (state.userMarker) {
+            state.userMarker.setLatLng([state.currentPosition.lat, state.currentPosition.lng]);
+          }
+
+          if (state.carMarker) {
+            state.carMarker.setLatLng([state.currentPosition.lat, state.currentPosition.lng]);
+          }
+
+          updateOriginText();
+          refreshMapView(15);
+          document.getElementById('topStatus').textContent = 'GPS atualizado';
+        },
+        () => {
+          alert('Não foi possível obter sua posição agora.');
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
+      );
+    }
+
+    function checkLogin(){
+      const logged = localStorage.getItem('motoristaSeguroLogged') === 'true';
+      const loginScreen = document.getElementById('loginScreen');
+      const appMain = document.getElementById('appMain');
+
+      if (logged) {
+        loginScreen.style.display = 'none';
+        appMain.style.display = 'grid';
+
+        initMap();
+        refreshMapView(15);
+
+        setTimeout(() => {
+          usarMinhaPosicao();
+        }, 400);
+      } else {
+        loginScreen.style.display = 'flex';
+        appMain.style.display = 'none';
+      }
+    }
+
+    function fazerLogin(){
+      const user = document.getElementById('loginUser').value.trim();
+      const pass = document.getElementById('loginPass').value.trim();
+      const error = document.getElementById('loginError');
+
+      if (user === 'admin' && pass === '123456') {
+        localStorage.setItem('motoristaSeguroLogged', 'true');
+        error.textContent = '';
+        checkLogin();
+      } else {
+        error.textContent = 'Usuário ou senha inválidos.';
+      }
+    }
+
+    function logout(){
+      localStorage.removeItem('motoristaSeguroLogged');
+      checkLogin();
+    }
+
+    document.getElementById('btnCriarRota').addEventListener('click', criarRota);
+    document.getElementById('btnAnimar').addEventListener('click', animarCarro);
+    document.getElementById('btnParar').addEventListener('click', pararAnimacao);
+    document.getElementById('btnLimpar').addEventListener('click', limparTudo);
+    document.getElementById('btnMinhaPosicao').addEventListener('click', usarMinhaPosicao);
+    document.getElementById('btnLogin').addEventListener('click', fazerLogin);
+    document.getElementById('btnLogout').addEventListener('click', logout);
+
+    document.getElementById('loginPass').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') fazerLogin();
+    });
+
+    document.getElementById('loginUser').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') fazerLogin();
+    });
+
+    readInputs();
+    updateRideAnalysis(0, 0);
+    checkLogin();
+
+    if (localStorage.getItem('motoristaSeguroLogged') === 'true') {
+      limparTudo();
+    }
+  </script>
+</body>
+</html>
